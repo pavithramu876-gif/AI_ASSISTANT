@@ -1,0 +1,445 @@
+<!-- templates/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #1a3870 0%, #82acf4 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 450px;
+            height: 100vh;
+            max-height: 800px;
+            background-color: rgba(255, 255, 255, 0.95);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        @media (min-width: 450px) {
+            .chat-container {
+                height: 90vh;
+                border-radius: 16px;
+                overflow: hidden;
+            }
+        }
+
+        .chat-header {
+            background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 18px 20px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+            letter-spacing: 0.5px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background-color: #f8f9fa;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            position: relative;
+            word-wrap: break-word;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .message.user {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            align-self: flex-end;
+            border-radius: 18px 4px 18px 18px;
+        }
+
+        .message.ai {
+            background: white;
+            color: #333;
+            align-self: flex-start;
+            border-radius: 4px 18px 18px 18px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .loading {
+            align-self: flex-start;
+            background-color: white;
+            padding: 10px 16px;
+            border-radius: 4px 18px 18px 18px;
+            font-size: 0.9rem;
+            color: #888;
+            display: none;
+            border: 1px solid #e0e0e0;
+        }
+
+        .input-area {
+            background-color: white;
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            border-top: 1px solid #e0e0e0;
+            flex-wrap: wrap;
+            /* Allows wrapping on very small screens if needed */
+        }
+
+        .lang-select {
+            background-color: #f0f2f5;
+            border: 1px solid #e0e0e0;
+            border-radius: 22px;
+            padding: 10px 15px;
+            font-size: 0.9rem;
+            color: #444;
+            outline: none;
+            cursor: pointer;
+            height: 48px;
+            font-family: inherit;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23007CB2%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E');
+            background-repeat: no-repeat, repeat;
+            background-position: right .7em top 50%, 0 0;
+            background-size: .65em auto, 100%;
+            padding-right: 30px;
+        }
+
+        .message-input {
+            flex: 1;
+            background-color: #f0f2f5;
+            border: 1px solid #e0e0e0;
+            border-radius: 22px;
+            padding: 10px 16px;
+            font-size: 0.95rem;
+            outline: none;
+            resize: none;
+            min-height: 44px;
+            max-height: 100px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        .message-input:focus {
+            border-color: #2a5298;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(79, 172, 254, 0.3);
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        .send-btn svg {
+            width: 22px;
+            height: 22px;
+            fill: currentColor;
+            margin-left: 2px;
+        }
+
+        .mic-btn {
+            background: linear-gradient(135deg, #ff0844 0%, #ffb199 100%);
+            box-shadow: 0 4px 10px rgba(255, 8, 68, 0.3);
+        }
+
+        .mic-btn:hover {
+            box-shadow: 0 6px 15px rgba(255, 8, 68, 0.4);
+        }
+
+        .mic-btn svg {
+            margin-left: 0;
+        }
+
+        .mic-btn.recording {
+            background: #ff0844;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            z-index: 1000;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            pointer-events: none;
+            text-align: center;
+            max-width: 90%;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            AI Assistant
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="message ai">Hey! How are you doing today?</div>
+        </div>
+
+        <div class="loading" id="loadingIndicator">Typing...</div>
+
+        <div class="input-area">
+            <textarea class="message-input" id="messageInput" placeholder="Type a message" rows="1"></textarea>
+
+            <select class="lang-select" id="langSelect" title="Select Input Language">
+                <option value="en-US">English</option>
+                <option value="ta-IN">தமிழ் (Tamil)</option>
+                <option value="ar-SA">العربية (Arabic)</option>
+                <option value="es-ES">Español (Spanish)</option>
+                <option value="fr-FR">Français (French)</option>
+            </select>
+
+            <button class="send-btn mic-btn" id="micBtn" onclick="toggleRecording()" title="Speak">
+                <svg viewBox="0 0 24 24">
+                    <path
+                        d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z" />
+                </svg>
+            </button>
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send">
+                <svg viewBox="0 0 24 24">
+                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const messageInput = document.getElementById('messageInput');
+        const chatMessages = document.getElementById('chatMessages');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const micBtn = document.getElementById('micBtn');
+        const toast = document.getElementById('toast');
+        const langSelect = document.getElementById('langSelect');
+
+        let recognition;
+        let isRecording = false;
+        let toastTimeout;
+
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            // By omitting recognition.lang, the browser will use the system defaults or auto-detect based on user speech in most modern engines.
+            // Alternatively, setting it to 'en-IN' or 'ta-IN' prioritizes one, but auto-detect is often better for bilingual inputs.
+            // Let's remove the hardcoded 'ta-IN' to allow            // Set language dynamically right before we start listening
+            recognition.onstart = function () {
+                isRecording = true;
+                micBtn.classList.add('recording');
+
+                // Get the text (language name) of the currently selected option
+                const selectedLanguageName = langSelect.options[langSelect.selectedIndex].text.split(' ')[0];
+                messageInput.placeholder = "Listening in " + selectedLanguageName + "...";
+            };
+
+            recognition.onresult = function (event) {
+                const transcript = event.results[0][0].transcript;
+                messageInput.value = transcript;
+                messageInput.style.height = '44px';
+                messageInput.style.height = (messageInput.scrollHeight) + 'px';
+                sendMessage(); // Auto-send the transcribed text
+            };
+
+            recognition.onerror = function (event) {
+                console.error("Speech recognition error", event.error);
+                if (event.error === 'no-speech') {
+                    showToast("Can't hear anything. Please speak louder!");
+                } else if (event.error === 'not-allowed' || event.error === 'audio-capture') {
+                    showToast("Please allow microphone access.");
+                } else {
+                    showToast("Speech recognition error: " + event.error);
+                }
+                stopRecording();
+            };
+
+            recognition.onnomatch = function () {
+                showToast("Didn't catch that. Please try again.");
+                stopRecording();
+            };
+
+            recognition.onend = function () {
+                stopRecording();
+            };
+        } else {
+            micBtn.style.display = 'none';
+        }
+
+        function toggleRecording() {
+            if (!recognition) return;
+            if (isRecording) {
+                recognition.stop();
+            } else {
+                // Dynamically pull the value from our dropdown
+                recognition.lang = langSelect.value;
+                recognition.start();
+            }
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            micBtn.classList.remove('recording');
+            messageInput.placeholder = "Type a message";
+        }
+
+        messageInput.addEventListener('input', function () {
+            this.style.height = '44px';
+            this.style.height = (this.scrollHeight) + 'px';
+            if (this.value.trim() === '') {
+                this.style.height = '44px';
+            }
+        });
+
+        messageInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        function scrollToBottom() {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addMessage(text, sender) {
+            const msgDiv = document.createElement('div');
+            msgDiv.classList.add('message', sender);
+            msgDiv.textContent = text;
+            chatMessages.appendChild(msgDiv);
+            scrollToBottom();
+        }
+
+        async function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+
+            messageInput.value = '';
+            messageInput.style.height = '48px';
+
+            addMessage(text, 'user');
+
+            loadingIndicator.style.display = 'block';
+            scrollToBottom();
+
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ message: text })
+                });
+
+                const data = await response.json();
+                loadingIndicator.style.display = 'none';
+
+                if (response.ok) {
+                    addMessage(data.response, 'ai');
+                } else {
+                    addMessage("Sorry, I couldn't reach the server.", 'ai');
+                }
+
+            } catch (error) {
+                loadingIndicator.style.display = 'none';
+                addMessage("Error connecting to the server.", 'ai');
+            }
+        }
+    </script>
+</body>
+
+</html>
